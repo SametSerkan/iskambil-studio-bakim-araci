@@ -33,7 +33,7 @@ jobs:
           Build-AracBaslatici -Cikti (Join-Path $PWD.Path 'dist\baslatici.exe') -Simge (Join-Path $PWD.Path 'installer\logo.ico')
 
       - name: Inno Setup kur
-        run: choco install innosetup --version=6.4.3 --allow-downgrade -y --no-progress
+        run: choco install innosetup --version=6.7.0 -y --no-progress
 
       - name: Derle
         shell: pwsh
