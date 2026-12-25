@@ -32,14 +32,36 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Build-AracBaslatici -Cikti (Join-Path $PWD.Path 'dist\baslatici.exe') -Simge (Join-Path $PWD.Path 'installer\logo.ico')
 
+      # Hata olursa ayrıntı "::error::" ile çalışmanın özet sayfasında görünür
       - name: Inno Setup kur
-        run: choco install innosetup --version=6.7.0 -y --no-progress
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            $kur = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+            Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $kur
+            $imza = Get-AuthenticodeSignature $kur
+            if ($imza.Status -ne 'Valid') { throw "Inno Setup imzası geçersiz: $($imza.Status)" }
+            $hedef = Join-Path $env:RUNNER_TEMP 'inno'
+            $is = Start-Process $kur -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=$hedef" -Wait -PassThru
+            if ($is.ExitCode -ne 0) { throw "Inno Setup kurulamadı, kod $($is.ExitCode)" }
+            if (-not (Test-Path "$hedef\ISCC.exe")) { throw "ISCC.exe bulunamadı: $hedef" }
+            "ISCC=$hedef\ISCC.exe" >> $env:GITHUB_ENV
+          } catch {
+            Write-Output "::error::$($_.Exception.Message)"
+            exit 1
+          }
 
       - name: Derle
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DSurum=$env:SURUM" installer\IskambilBakim.iss
-          if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
+          $cikti = & $env:ISCC "/DSurum=$env:SURUM" installer\IskambilBakim.iss 2>&1
+          $kod = $LASTEXITCODE
+          $cikti
+          if ($kod -ne 0) {
+            Write-Output "::error::$((@($cikti) | Select-Object -Last 6) -join ' | ')"
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:
