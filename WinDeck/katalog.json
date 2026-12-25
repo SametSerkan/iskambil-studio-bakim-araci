@@ -1,0 +1,13 @@
+{
+  "Kategoriler": {
+    "Tarayicilar": [
+      { "Id": "Zen-Team.Zen-Browser", "Ad": "Zen Browser" }
+    ],
+    "Yapay Zeka Araclari": [
+      { "Id": "Anthropic.Claude", "Ad": "Claude" },
+      { "Id": "Ollama.Ollama", "Ad": "Ollama" },
+      { "Id": "ElementLabs.LMStudio", "Ad": "LM Studio" },
+      { "Id": "Jan.Jan", "Ad": "Jan" }
+    ]
+  }
+}

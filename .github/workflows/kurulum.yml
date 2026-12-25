@@ -1,0 +1,54 @@
+name: Kurulum dosyasi
+
+# v1.0 gibi bir etiket gönderince Setup.exe derlenir ve Releases sayfasına eklenir.
+# Actions sekmesinden elle de çalıştırılabilir (yalnızca derler, yayınlamaz).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sürümü oku
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path IskambilStudio_Bakim_Araci.ps1 -Pattern "^\`$script:Surum\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "Etiket $env:GITHUB_REF_NAME ama araçtaki sürüm $v. İkisini aynı yap." }
+          "SURUM=$v" >> $env:GITHUB_ENV
+
+      - name: Başlatıcı exe'yi derle
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . .\moduller\Kurulum.ps1
+          $script:KokKlasor = $PWD.Path
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Build-AracBaslatici -Cikti (Join-Path $PWD.Path 'dist\baslatici.exe') -Simge (Join-Path $PWD.Path 'installer\logo.ico')
+
+      - name: Inno Setup kur
+        run: choco install innosetup --version=6.4.3 --allow-downgrade -y --no-progress
+
+      - name: Derle
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DSurum=$env:SURUM" installer\IskambilBakim.iss
+          if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IskambilBakim-Setup
+          path: dist/IskambilBakim-Setup.exe
+
+      - name: Releases'e ekle
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/IskambilBakim-Setup.exe
