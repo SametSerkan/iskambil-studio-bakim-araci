@@ -172,8 +172,10 @@ function Update-BakimIsi {
     } else {
         Add-BakimGunluk $P 'BASARI' "$($P.Is.Ad) bitti."
     }
+    $guncellendi = $P.Is.Kimlik -eq 'Guncelle' -and $kod -eq 0 -and -not $P.Is.Iptal
     $P.Is = $null
     Set-BakimMesgul $P $false
+    if ($guncellendi) { Restart-BakimAraci $P; return }
     Update-BakimKartlari $P
 }
 
@@ -183,7 +185,7 @@ function New-BakimPenceresi {
     Add-Type -AssemblyName System.Drawing -ErrorAction Stop
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
-    $P = @{ DiskUyarisi = $null; Menu = [ordered]@{}; Sayfalar = [ordered]@{}; Kartlar = @{}; Dugmeler = New-Object System.Collections.Generic.List[object]; Is = $null; Yuzde = $null; Sorucu = { param($tur, $soru, $baglam) Show-PencereSorusu $tur $soru $baglam } }
+    $P = @{ DiskUyarisi = $null; Guncelleme = $null; GuncellemeSatiri = $null; Menu = [ordered]@{}; Sayfalar = [ordered]@{}; Kartlar = @{}; Dugmeler = New-Object System.Collections.Generic.List[object]; Is = $null; Yuzde = $null; Sorucu = { param($tur, $soru, $baglam) Show-PencereSorusu $tur $soru $baglam } }
     $script:Pencere = $P
 
     $form = New-Object System.Windows.Forms.Form
@@ -301,7 +303,11 @@ function New-BakimPenceresi {
         }
         $satir = New-PencereSatiri $is.Ad $is.Aciklama $is.Dugme $is.Renk $anahtar $isTiki
         $sayfa.Controls.Add($satir.Panel); $P.Dugmeler.Add($satir.Dugme)
+        if ($anahtar -eq 'Guncelle') { $P.GuncellemeSatiri = $satir }
     }
+    # Güncelleme satırı yalnızca yeni sürüm bulununca, sayfanın en üstünde görünür
+    $P.GuncellemeSatiri.Panel.Visible = $false
+    $ana.Controls.SetChildIndex($P.GuncellemeSatiri.Panel, 1)
     # İşlem geçmişi
     $kutu = New-Object System.Windows.Forms.TextBox
     $kutu.Multiline = $true; $kutu.ReadOnly = $true; $kutu.ScrollBars = 'Vertical'; $kutu.BorderStyle = 'None'
@@ -362,12 +368,14 @@ function Show-BakimPenceresi {
         $P.Form.Add_Shown({
                 $script:Pencere.Form.Activate()
                 Start-DiskUyarisi $script:Pencere
+                Start-GuncellemeDenetimi $script:Pencere
             })
         [void]$P.Form.ShowDialog()
     } finally {
         $P.Zamanlayici.Dispose()
         Stop-AnlikDurum $P
         Stop-DiskUyarisi $P
+        Stop-GuncellemeDenetimi $P
         $P.Form.Dispose()
     }
 }

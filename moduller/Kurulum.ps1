@@ -127,7 +127,7 @@ function Uninstall-BakimAraci {
         if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force -ErrorAction Stop }
     }
     # Aynı klasörde başka bir program da olabilir: yalnızca bu aracın yazdıkları silinir
-    foreach ($ad in 'Uygulama', 'Bakim', 'MaviEkran', 'yedek.json') {
+    foreach ($ad in 'Uygulama', 'Bakim', 'MaviEkran', 'Guncelleme', 'yedek.json') {
         $yol = Join-Path $Kok $ad
         if (Test-Path -LiteralPath $yol) { Remove-Item -LiteralPath $yol -Recurse -Force -ErrorAction Stop }
     }

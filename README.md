@@ -40,7 +40,7 @@ Kurulum dosyası imzasız olduğu için Windows **"Windows kişisel bilgisayarı
 
 **Kaynak koddan kurmak isterseniz:** **Code > Download ZIP** ile indirin, klasöre çıkarın ve `Kur.bat` dosyasını çalıştırın. Kurmadan denemek için `Baslat.bat`.
 
-- **Güncellemek için:** yeni Setup dosyasını indirip çalıştırın.
+- **Güncellemek için:** yeni sürüm çıkınca ana sayfada **Güncelle** düğmesi görünür (1.1 ve sonrası). Araç bunun için açılışta GitHub'daki son sürüme bakar, başka bilgi göndermez. 1.0 kullanıyorsanız 1.1'i bir kez Setup ile elle kurun.
 - **Kaldırmak için:** Ayarlar > Uygulamalar > Yüklü uygulamalar. Yedeklerinize dokunulmaz.
 
 ## Özellikler

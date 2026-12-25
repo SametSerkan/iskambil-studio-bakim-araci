@@ -1,6 +1,6 @@
 ﻿<#
     =====================================================================
-     İskambil Studio Bakım Aracı v1.0
+     İskambil Studio Bakım Aracı v1.1
     =====================================================================
      Birleştirilen scriptler:
        - Windows Uygulama ve Ayar Yöneticisi.bat  (ayar kısayolları)
@@ -35,7 +35,7 @@
 #>
 
 $script:AracAdi = 'İskambil Studio Bakım Aracı'
-$script:Surum   = '1.0'
+$script:Surum   = '1.1'
 $script:Hazirlayan = 'İskambil Studio'
 $script:SonKod  = 0
 # Bölüm dosyaları kendi yollarını değil bunları kullanır
@@ -136,6 +136,7 @@ $bolumler = @(
     'Yedekleme'
     'ZamanlanmisBakim'
     'Kurulum'
+    'Guncelleme'
     'Arayuz\IsTablosu'
     'Arayuz\IsCalistirma'
     'Arayuz\Gorunum'

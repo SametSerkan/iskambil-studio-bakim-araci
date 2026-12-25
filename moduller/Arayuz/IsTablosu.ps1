@@ -25,6 +25,9 @@ function Get-PencereIsleri {
         Write-Basari 'Hızlı Bakım tamamlandı.'
     }
 
+    $l.Guncelle = New-PencereIsi 'AnaSayfa' 'Yeni sürüm hazır' 'İndirilip doğrulanır ve kurulur; ayarlarınız ve yedekleriniz korunur' { Update-BakimAraci } -Dugme 'Güncelle' -Renk 'BtnYesil' `
+        -Onay 'Yeni sürüm indirilip kurulacak ve araç yeniden açılacak. Açık bir Uygulama Yükleyici penceresi varsa önce kapatın. Devam edilsin mi?'
+
     $l.Saglik = New-PencereIsi 'AnaSayfa' 'Sağlık kontrolü' 'Disk, antivirüs, güncelleme ve aygıtları tek seferde kontrol eder; hiçbir şeyi değiştirmez' { Show-SaglikKontrolu } -Dugme 'Kontrol et' -Renk 'BtnYesil'
 
     # ---- Temizlik
