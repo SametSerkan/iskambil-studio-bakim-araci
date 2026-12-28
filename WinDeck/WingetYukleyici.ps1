@@ -42,7 +42,7 @@ $Script:AyarlarDosyasi = Join-Path $Script:VeriKlasoru 'ayarlar.json'
 $Script:KullaniciPaketleriDosyasi = Join-Path $Script:VeriKlasoru 'paketlerim.json'
 # Grafik pencere modu: 'Kolay' (sade, herkes icin) veya 'Uzman' (IT personeli icin)
 $Script:GuiMod = 'Kolay'
-# Script'in kendi yolu (paralel kurulum ve kendini guncelleme icin)
+# Script'in kendi yolu (paralel kurulum icin)
 $Script:BetikYolu = $MyInvocation.MyCommand.Path
 # Paralel kurulum ve geri yukleme noktasi Windows PowerShell 5.1 ile yapilir
 $Script:WinPowerShell = if ($env:SystemRoot) { Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe' } else { 'powershell.exe' }
@@ -2137,6 +2137,17 @@ function Set-GuiCanliDurum {
     }
 }
 
+# Paralel kurulum surecinin komutu. Degerler kullanicinin degistirebildigi
+# dosyalardan gelebilir; PowerShell kivrik tirnaklari da tirnak sayar.
+function New-ParalelKurulumKomutu {
+    param([string]$Betik, [string]$WingetYolu, [string]$Id, [string]$Ad, [string]$Guncelle)
+    $k = { param($d) [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($d) }
+    # Cikti UTF-8: yoksa Turkce harfler '?' olarak gelir
+    return "[Console]::OutputEncoding = [Text.Encoding]::UTF8; . '$(& $k $Betik)'; `$Script:KuruluysaGuncelle = $Guncelle; " +
+    "`$r = Install-TekUygulama -WingetYolu '$(& $k $WingetYolu)' -Id '$(& $k $Id)' -Ad '$(& $k $Ad)'; " +
+    "'SONUC:' + (`$r | ConvertTo-Json -Compress)"
+}
+
 # Uzman: ayni anda en fazla 3 kurulum. Her kurulum ayri bir (gizli)
 # Windows PowerShell surecinde, bu script'in Install-TekUygulama
 # fonksiyonuyla yapilir. "Baska kurulum suruyor" hatasi alanlar
@@ -2151,8 +2162,6 @@ function Invoke-GuiParalelKurulum {
     $cakisan = New-Object System.Collections.Generic.List[string]
     $toplam = $Idler.Count
     $biten = 0
-    $betik = $Script:BetikYolu -replace "'", "''"
-    $wYol = $WingetYolu -replace "'", "''"
     $guncelle = if ($Script:KuruluysaGuncelle) { '$true' } else { '$false' }
     & $Log "Paralel kurulum: $toplam uygulama, aynı anda en fazla $EnFazla." 'Cyan'
     foreach ($id in $Idler) { Set-GuiCanliDurum -Id $id -Metin 'Sırada' }
@@ -2165,10 +2174,7 @@ function Invoke-GuiParalelKurulum {
         while ($calisan.Count -lt $EnFazla -and $kuyruk.Count -gt 0) {
             $id = $kuyruk.Dequeue()
             $ad = Get-AdByIdGui -Id $id
-            # Cikti UTF-8: yoksa Turkce harfler '?' olarak gelir
-            $komut = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; . '$betik'; `$Script:KuruluysaGuncelle = $guncelle; " +
-            "`$r = Install-TekUygulama -WingetYolu '$wYol' -Id '$($id -replace "'", "''")' -Ad '$($ad -replace "'", "''")'; " +
-            "'SONUC:' + (`$r | ConvertTo-Json -Compress)"
+            $komut = New-ParalelKurulumKomutu -Betik $Script:BetikYolu -WingetYolu $WingetYolu -Id $id -Ad $ad -Guncelle $guncelle
             $b64 = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($komut))
             $p = Start-GizliSurec -Dosya $Script:WinPowerShell -Argumanlar @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $b64)
             [void]$Script:GuiAktifSurecler.Add($p)
@@ -5570,7 +5576,6 @@ function Show-GuiAyarlar {
     $i = 0
     foreach ($g in @(
             @('Günlüğü kaydet...', { Save-GuiGunluk }), @('Katalog kontrolü', { Test-GuiKatalog }),
-            @('Güncellemeyi denetle', { Test-GuiBetikGuncellemesi }), @('Güncelleme adresi...', { Set-GuiGuncellemeAdresi }),
             @('Konsol menüsüne geç', { $Script:GuiKonsolIstendi = $true; $Script:UI.Form.Close() }))) {
         $b = New-GuiButon $g[0] (20 + ($i % 2) * 214) (402 + [Math]::Floor($i / 2) * 42) 204 $cYuzey2 34 -Ikincil
         $b.Tag = $g[1]
@@ -5799,85 +5804,6 @@ function Export-GuiEnvanter {
     if (-not $Acma) { try { Start-Process $yol } catch { } }
 }
 
-# --- Script'in kendi guncellemesi ---
-# Adres: ham .ps1 dosyasinin internet adresi (orn. GitHub "raw" linki)
-# ya da ag paylasimindaki/yereldeki bir dosya yolu (\\sunucu\paylasim\WingetYukleyici.ps1).
-function Get-GuncellemeAdresi {
-    $a = (Get-Ayarlar)['GuncellemeAdresi']
-    if ($a) { return [string]$a }
-    return $null
-}
-
-function Set-GuiGuncellemeAdresi {
-    $mevcut = Get-GuncellemeAdresi
-    $yeni = (Read-GuiMetin "Script'in yeni sürümünün bulunduğu adres:`n`n- İnternet: ham .ps1 linki (örn. GitHub raw)`n- Ağ paylaşımı: \\sunucu\paylasim\WingetYukleyici.ps1`n`nBoş bırakırsanız kontrol kapanır." 'Güncelleme adresi' ([string]$mevcut))
-    Set-Ayar -Ad 'GuncellemeAdresi' -Deger $yeni.Trim()
-    if ($yeni.Trim()) { Write-GuiLog "Güncelleme adresi ayarlandı: $($yeni.Trim())" 'LimeGreen' } else { Write-GuiLog 'Güncelleme adresi kaldırıldı.' 'LightGray' }
-}
-
-function Test-GuiBetikGuncellemesi {
-    param([switch]$Sessiz)
-    $adres = Get-GuncellemeAdresi
-    if (-not $adres) {
-        if (-not $Sessiz) { [void]$Script:MesajKutusu::Show("Güncelleme adresi ayarlanmamış.`nAraçlar > Ayarlar > Güncelleme adresi.", 'Script güncellemesi', 'OK', 'Information') }
-        return
-    }
-    $gecici = Join-Path ([System.IO.Path]::GetTempPath()) ("wy_guncel_{0}.ps1" -f ([guid]::NewGuid().ToString('N')))
-    $a = $adres -replace "'", "''"; $g = $gecici -replace "'", "''"
-    # Indirme ayri bir surecte yapilir: pencere donmaz
-    $komut = "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; try { [IO.File]::WriteAllBytes('$g', (New-Object Net.WebClient).DownloadData('$a')); exit 0 } catch { 'HATA:' + `$_.Exception.Message; exit 1 }"
-    $b64 = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($komut))
-    try {
-        $r = Invoke-PompaliSurec -Dosya $Script:WinPowerShell -Argumanlar @('-NoProfile', '-EncodedCommand', $b64)
-        if ($r.Kod -ne 0 -or -not (Test-Path -LiteralPath $gecici)) {
-            $m = (@($r.Satirlar | Where-Object { $_ -like 'HATA:*' }) -join ' ') -replace '^HATA:', ''
-            Write-GuiLog "Script güncellemesi denetlenemedi: $m" 'Orange'
-            if (-not $Sessiz) { [void]$Script:MesajKutusu::Show("Güncelleme adresine ulaşılamadı:`n$m", 'Script güncellemesi', 'OK', 'Warning') }
-            return
-        }
-        $metin = [System.IO.File]::ReadAllText($gecici, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-    }
-    finally { if (Test-Path -LiteralPath $gecici) { Remove-Item -LiteralPath $gecici -Force -ErrorAction SilentlyContinue } }
-
-    $m = [regex]::Match($metin, "\`$Script:Surum\s*=\s*'([0-9.]+)'")
-    if (-not $m.Success) {
-        Write-GuiLog 'Güncelleme adresindeki dosya bu script değil (sürüm bulunamadı).' 'Orange'
-        if (-not $Sessiz) { [void]$Script:MesajKutusu::Show('Adresteki dosya WinDeck script''i değil.', 'Script güncellemesi', 'OK', 'Warning') }
-        return
-    }
-    $uzak = $m.Groups[1].Value
-    if ([version]$uzak -le [version]$Script:Surum) {
-        Write-GuiLog "Script güncel (v$Script:Surum)." 'LightGray'
-        if (-not $Sessiz) { [void]$Script:MesajKutusu::Show("En güncel sürümü kullanıyorsunuz (v$Script:Surum).", 'Script güncellemesi', 'OK', 'Information') }
-        return
-    }
-    Write-GuiLog "Yeni script sürümü var: v$uzak (şu an v$Script:Surum)." 'DeepSkyBlue'
-    $c = $Script:MesajKutusu::Show("Yeni sürüm var: v$uzak (şu an v$Script:Surum).`n`nŞimdi güncellensin mi? Eski sürüm yedeklenir ve program yeniden açılır.", 'Script güncellemesi', 'YesNo', 'Question')
-    if ($c -ne [System.Windows.Forms.DialogResult]::Yes) { return }
-    Update-BetikDosyasi -Metin $metin -YeniSurum $uzak
-}
-
-function Update-BetikDosyasi {
-    param([Parameter(Mandatory)][string]$Metin, [string]$YeniSurum)
-    $hatalar = $null; $tok = $null
-    [void][System.Management.Automation.Language.Parser]::ParseInput($Metin, [ref]$tok, [ref]$hatalar)
-    if ($hatalar) {
-        [void]$Script:MesajKutusu::Show("İndirilen dosya bozuk görünüyor ($($hatalar.Count) sözdizimi hatası). Güncelleme yapılmadı.", 'Script güncellemesi', 'OK', 'Error')
-        return
-    }
-    if (-not $Script:BetikYolu) { return }
-    $klasor = Split-Path -Parent $Script:BetikYolu
-    $yedek = Join-Path $klasor ("WingetYukleyici_v{0}_yedek.ps1" -f $Script:Surum)
-    Copy-Item -LiteralPath $Script:BetikYolu -Destination $yedek -Force
-    [System.IO.File]::WriteAllText($Script:BetikYolu, $Metin, (New-Object System.Text.UTF8Encoding($true)))
-    Write-OturumLog -Islem 'SCRIPT GUNCELLENDI' -Detay "v$Script:Surum -> v$YeniSurum"
-    [void]$Script:MesajKutusu::Show("v$YeniSurum kuruldu. Eski sürüm yedeklendi:`n$yedek`n`nProgram şimdi yeniden açılacak.", 'Script güncellemesi', 'OK', 'Information')
-    if ($Script:GizliKonsol) { $komut = Get-GuiBaslatmaKomutu; Start-Process -FilePath $komut.Program -ArgumentList $komut.Arguman }
-    else { Start-Process -FilePath $Script:WinPowerShell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $Script:BetikYolu)) }
-    $Script:YenidenBaslatIstendi = $true
-    $Script:UI.Form.Close()
-}
-
 # Kategori anahtarlari katalog.json ile eslesmesi icin ASCII kalir;
 # pencerede Turkce karakterli adlari gosterilir.
 $Script:KategoriGorunenAdlar = @{
@@ -5975,7 +5901,7 @@ function Save-GuiGunluk {
 # gunluk gizli). Uzman mod: IT personeli icin tum dugmeler + secimi dosyaya
 # kaydetme/yukleme ve dagitim komutu kopyalama. Secilen mod ayarlar.json'a
 # yazilir ve bir sonraki acilista hatirlanir.
-# ayarlar.json: Mod, GuncellemeAdresi, Paralel, GeriYuklemeNoktasi, KuruluysaGuncelle
+# ayarlar.json: Mod, Paralel, GeriYuklemeNoktasi, KuruluysaGuncelle
 function Get-Ayarlar {
     $h = @{}
     try {
@@ -7300,8 +7226,6 @@ function Show-AnaPencere {
                 Update-GuiSayac
                 Update-GuiKuruluListesi
                 if ($Script:GuiGuncellemeler.Count -gt 0) { Show-GuiGuncellemeBildirimi }
-                # Guncelleme adresi ayarliysa sessizce yeni script surumu var mi bak
-                if (Get-GuncellemeAdresi) { Test-GuiBetikGuncellemesi -Sessiz }
             }
         })
 

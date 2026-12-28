@@ -35,7 +35,7 @@
 #>
 
 $script:AracAdi = 'İskambil Studio Bakım Aracı'
-$script:Surum   = '1.1'
+$script:Surum   = '1.2'
 $script:Hazirlayan = 'İskambil Studio'
 $script:SonKod  = 0
 # Bölüm dosyaları kendi yollarını değil bunları kullanır
