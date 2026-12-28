@@ -1,7 +1,7 @@
 ﻿; IskambilBakim-Setup.exe (Inno Setup 6.3+). GitHub Actions derler: .github\workflows\kurulum.yml
 ; Dosyalar geçici klasöre açılır; kurma ve kaldırma işini aracın kendi kodu yapar.
 #ifndef Surum
-  #define Surum "1.2"
+  #define Surum "1.3"
 #endif
 
 [Setup]

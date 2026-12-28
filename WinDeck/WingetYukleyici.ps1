@@ -32,6 +32,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Yönetici yetkisiyle çalışırken modüller kullanıcının yazabildiği klasörlerde aranmaz
+if ((New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    $env:PSModulePath = "$PSHOME\Modules;$([Environment]::GetFolderPath('ProgramFiles'))\WindowsPowerShell\Modules"
+}
 $Script:GizliKonsol = [bool]$GizliKonsol
 $Script:KonsolGizlendi = $false
 $Script:Surum = '1.0'
@@ -1688,6 +1692,20 @@ function Test-TurkceTercih {
     return ((Get-Ayarlar)['TurkceTercih'] -ne $false)
 }
 
+# Kimlik winget komutuna girer: tirnak veya bosluk icerirse fazladan secenek eklenebilir.
+# -cmatch: Turkce Windows'ta -match "I" harfini yanlis katlar.
+function Test-PaketKimligi {
+    param([string]$Id)
+    return ($Id -cmatch '^[A-Za-z0-9][A-Za-z0-9._+\-]*$')
+}
+
+# Paket bilgisindeki adres acilmadan once: yalnizca web adresi (dosya veya program yolu degil)
+function Get-GuvenliSiteAdresi {
+    param([string]$Adres)
+    if ($Adres -match '^https?://') { return $Adres }
+    return ''
+}
+
 function Install-TekUygulama {
     param(
         [Parameter(Mandatory)][string]$WingetYolu,
@@ -1702,6 +1720,7 @@ function Install-TekUygulama {
         param($Durum, $Mesaj, $Kod = 0, [bool]$YenidenBaslat = $false)
         [pscustomobject]@{ Id = $istenen; Ad = $Ad; Durum = $Durum; Mesaj = $Mesaj; Kod = $Kod; YenidenBaslat = $YenidenBaslat }
     }
+    if (-not (Test-PaketKimligi $Id)) { return (& $sonucYap 'Hata' 'Geçersiz paket kimliği, kurulmadı') }
     $dilArg = @()
     if (Test-TurkceTercih) {
         if ($Script:TurkcePaketler.ContainsKey($Id)) {
@@ -2749,7 +2768,7 @@ function New-GuiGeriYuklemeNoktasi {
     }
     Write-GuiLog 'Geri yükleme noktası oluşturuluyor (biraz sürebilir)...' 'Cyan'
     $Script:UI.Durum.Text = 'Geri yükleme noktası oluşturuluyor...'
-    $komut = "try { Checkpoint-Computer -Description 'WinDeck - kurulum oncesi' -RestorePointType APPLICATION_INSTALL -ErrorAction Stop -WarningVariable u 3>`$null; if (`$u) { 'UYARI:' + (`$u -join ' ') }; exit 0 } catch { 'HATA:' + `$_.Exception.Message; exit 1 }"
+    $komut = "`$env:PSModulePath = `"`$PSHOME\Modules`"; try { Checkpoint-Computer -Description 'WinDeck - kurulum oncesi' -RestorePointType APPLICATION_INSTALL -ErrorAction Stop -WarningVariable u 3>`$null; if (`$u) { 'UYARI:' + (`$u -join ' ') }; exit 0 } catch { 'HATA:' + `$_.Exception.Message; exit 1 }"
     $b64 = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($komut))
     $r = Invoke-PompaliSurec -Dosya $Script:WinPowerShell -Argumanlar @('-NoProfile', '-EncodedCommand', $b64)
     $mesaj = (@($r.Satirlar | Where-Object { $_ -match '^(UYARI|HATA):' }) -join ' ') -replace '^(UYARI|HATA):', ''
@@ -3875,7 +3894,7 @@ function Update-GuiDetay {
         $ac = [string]$h['Description']
         if ($ac.Length -gt 300) { $ac = $ac.Substring(0, 297).TrimEnd() + '...' }
         $d.Aciklama.Text = $ac
-        $site = if ($h['Homepage']) { $h['Homepage'] } elseif ($h['Publisher Url']) { $h['Publisher Url'] } else { '' }
+        $site = Get-GuvenliSiteAdresi $(if ($h['Homepage']) { $h['Homepage'] } elseif ($h['Publisher Url']) { $h['Publisher Url'] } else { '' })
         $d.Site.Tag = $site
         $d.Site.Visible = [bool]$site
         $d.Site.Text = if ($site) { 'Web sitesini aç  ↗' } else { '' }
@@ -4043,11 +4062,17 @@ foreach ($kl in @(Get-ChildItem -LiteralPath $kok -Directory | Sort-Object Name)
     Write-Host ''
     Write-Host "  $ad kuruluyor..." -ForegroundColor White
     if (-not $dosya) { Write-Host '    Kurulum dosyası bulunamadı.' -ForegroundColor Red; $sorunlu.Add($ad); continue }
+    # Dosya, indirildigi andaki ozetle ayni degilse calistirilmaz
+    $ozet = Get-Alan $bilgi 'InstallerSha256'
+    if (-not $ozet -or (Get-FileHash -LiteralPath $dosya.FullName -Algorithm SHA256).Hash -ne $ozet) {
+        Write-Host '    Dosya doğrulanamadı (değişmiş veya bozuk olabilir), kurulmadı.' -ForegroundColor Red; $sorunlu.Add($ad); continue
+    }
     try {
         $yol = $dosya.FullName
         $programKlasoru = Join-Path $env:LOCALAPPDATA ('Programs\' + $kl.Name)
         if ($tur -eq 'zip') {
-            $acilan = Join-Path $env:TEMP ('cevrimdisi_' + $kl.Name)
+            # Onceden tahmin edilemeyen klasor: icine baska dosya yerlestirilemesin
+            $acilan = Join-Path $env:TEMP ('cevrimdisi_' + [guid]::NewGuid().ToString('N'))
             Expand-Archive -LiteralPath $yol -DestinationPath $acilan -Force
             $ic = Get-Alan $bilgi 'RelativeFilePath'
             if ($icTur -eq 'portable' -or -not $ic) {
@@ -5637,7 +5662,7 @@ function Get-KullaniciPaketleri {
     try {
         if (Test-Path -LiteralPath $Script:KullaniciPaketleriDosyasi) {
             $j = Get-Content -LiteralPath $Script:KullaniciPaketleriDosyasi -Raw -Encoding UTF8 | ConvertFrom-Json
-            foreach ($p in $j.PSObject.Properties) { $h[$p.Name] = @($p.Value | ForEach-Object { [string]$_ }) }
+            foreach ($p in $j.PSObject.Properties) { $h[$p.Name] = @($p.Value | ForEach-Object { [string]$_ } | Where-Object { Test-PaketKimligi $_ }) }
         }
     }
     catch { }
@@ -6040,7 +6065,7 @@ function Copy-GuiKomutlar {
         [void]$Script:MesajKutusu::Show('Önce listeden uygulama işaretleyin.', 'Bilgi', 'OK', 'Information')
         return
     }
-    $satirlar = @($idler | ForEach-Object {
+    $satirlar = @($idler | Where-Object { Test-PaketKimligi $_ } | ForEach-Object {
             "winget install --id $_ -e --silent --accept-package-agreements --accept-source-agreements"
         })
     try {

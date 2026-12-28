@@ -1,6 +1,6 @@
 ﻿<#
     =====================================================================
-     İskambil Studio Bakım Aracı v1.1
+     İskambil Studio Bakım Aracı v1.3
     =====================================================================
      Birleştirilen scriptler:
        - Windows Uygulama ve Ayar Yöneticisi.bat  (ayar kısayolları)
@@ -34,8 +34,11 @@
     =====================================================================
 #>
 
+# Yönetici yetkisiyle çalışırken modüller kullanıcının yazabildiği klasörlerde aranmaz
+$env:PSModulePath = "$PSHOME\Modules;$([Environment]::GetFolderPath('ProgramFiles'))\WindowsPowerShell\Modules"
+
 $script:AracAdi = 'İskambil Studio Bakım Aracı'
-$script:Surum   = '1.2'
+$script:Surum   = '1.3'
 $script:Hazirlayan = 'İskambil Studio'
 $script:SonKod  = 0
 # Bölüm dosyaları kendi yollarını değil bunları kullanır
@@ -77,7 +80,7 @@ if (-not (Test-Yonetici)) {
     if ($PSCommandPath) {
         Write-Host "  Yönetici olarak yeniden başlatılıyor, açılan pencerede `"Evet`" deyin..." -ForegroundColor Yellow
         try {
-            Start-Process -FilePath 'powershell.exe' `
+            Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
                 -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`"" `
                 -Verb RunAs -ErrorAction Stop
         } catch {

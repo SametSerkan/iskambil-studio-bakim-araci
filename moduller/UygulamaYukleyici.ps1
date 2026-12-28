@@ -9,7 +9,7 @@ function Show-UygulamaYukleyici {
     # conhost: konsol penceresi -GizliKonsol ile gizlenebilsin (WinDeck.bat ile aynı)
     $conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
     try {
-        $script:WinDeckSureci = Start-Process -FilePath $conhost -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$betik`" -GizliKonsol" -PassThru -ErrorAction Stop
+        $script:WinDeckSureci = Start-Process -FilePath $conhost -ArgumentList "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"$betik`" -GizliKonsol" -PassThru -ErrorAction Stop
         Write-Bilgi 'Uygulama Yükleyici açılıyor.'
     } catch { Write-Hata "Uygulama Yükleyici açılamadı: $($_.Exception.Message)" }
 }
