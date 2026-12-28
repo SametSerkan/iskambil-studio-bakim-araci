@@ -185,7 +185,7 @@ function New-BakimPenceresi {
     Add-Type -AssemblyName System.Drawing -ErrorAction Stop
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
-    $P = @{ DiskUyarisi = $null; Guncelleme = $null; GuncellemeSatiri = $null; Menu = [ordered]@{}; Sayfalar = [ordered]@{}; Kartlar = @{}; Dugmeler = New-Object System.Collections.Generic.List[object]; Is = $null; Yuzde = $null; Sorucu = { param($tur, $soru, $baglam) Show-PencereSorusu $tur $soru $baglam } }
+    $P = @{ DiskUyarisi = $null; Guncelleme = $null; GuncellemeDugmesi = $null; Menu = [ordered]@{}; Sayfalar = [ordered]@{}; Kartlar = @{}; Dugmeler = New-Object System.Collections.Generic.List[object]; Is = $null; Yuzde = $null; Sorucu = { param($tur, $soru, $baglam) Show-PencereSorusu $tur $soru $baglam } }
     $script:Pencere = $P
 
     $form = New-Object System.Windows.Forms.Form
@@ -215,7 +215,13 @@ function New-BakimPenceresi {
     $hazirlayan = New-PencereEtiket "v$script:Surum  ·  Hazırlayan: $script:Hazirlayan" -Renk 'Soluk' -Boyut 9
     $hazirlayan.Dock = 'Right'
     $hazirlayan.Padding = New-Object System.Windows.Forms.Padding(0, 20, 16, 0)
-    $ust.Controls.AddRange(@($logo, $baslik, $hazirlayan))
+    # Güncelleme düğmesi yalnızca yeni sürüm bulununca görünür; başlıkta durduğu için sayfayı itmez
+    $yenilik = New-Object System.Windows.Forms.Panel
+    $yenilik.Dock = 'Right'; $yenilik.Width = 190
+    $P.GuncellemeDugmesi = New-GuiButon 'Güncelle' 6 11 176 (Get-PencereRenk 'BtnYesil') 34
+    $P.GuncellemeDugmesi.Visible = $false
+    $yenilik.Controls.Add($P.GuncellemeDugmesi)
+    $ust.Controls.AddRange(@($logo, $baslik, $yenilik, $hazirlayan))
 
     # Sol menü
     $sol = New-Object System.Windows.Forms.FlowLayoutPanel
@@ -294,6 +300,12 @@ function New-BakimPenceresi {
     $ana.Controls.Add($P.Anlik.Panel)
     foreach ($anahtar in $isler.Keys) {
         $is = $isler[$anahtar]
+        if ($anahtar -eq 'Guncelle') {
+            $P.GuncellemeDugmesi.Tag = $anahtar
+            $P.GuncellemeDugmesi.Add_Click($isTiki)
+            $P.Dugmeler.Add($P.GuncellemeDugmesi)
+            continue
+        }
         $sayfa = $P.Sayfalar[$is.Bolum]
         if ($is.Grup -and $sayfa.Tag -ne $is.Grup) {
             $sayfa.Tag = $is.Grup
@@ -303,11 +315,7 @@ function New-BakimPenceresi {
         }
         $satir = New-PencereSatiri $is.Ad $is.Aciklama $is.Dugme $is.Renk $anahtar $isTiki
         $sayfa.Controls.Add($satir.Panel); $P.Dugmeler.Add($satir.Dugme)
-        if ($anahtar -eq 'Guncelle') { $P.GuncellemeSatiri = $satir }
     }
-    # Güncelleme satırı yalnızca yeni sürüm bulununca, sayfanın en üstünde görünür
-    $P.GuncellemeSatiri.Panel.Visible = $false
-    $ana.Controls.SetChildIndex($P.GuncellemeSatiri.Panel, 1)
     # İşlem geçmişi
     $kutu = New-Object System.Windows.Forms.TextBox
     $kutu.Multiline = $true; $kutu.ReadOnly = $true; $kutu.ScrollBars = 'Vertical'; $kutu.BorderStyle = 'None'

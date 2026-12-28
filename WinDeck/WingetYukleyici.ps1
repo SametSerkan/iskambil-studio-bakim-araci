@@ -6078,6 +6078,16 @@ function Copy-GuiKomutlar {
     }
 }
 
+# Kimlik verilmezse gorev cubugunda pencere powershell.exe altinda, PowerShell simgesiyle gorunur
+function Set-WinDeckGorevCubuguKimligi {
+    try {
+        if (-not ('WinDeck.Kimlik' -as [type])) {
+            Add-Type -Namespace WinDeck -Name Kimlik -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);' -ErrorAction Stop
+        }
+        [void][WinDeck.Kimlik]::SetCurrentProcessExplicitAppUserModelID('IskambilStudio.WinDeck')
+    } catch { }
+}
+
 function Show-AnaPencere {
     Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
     Add-Type -AssemblyName System.Drawing -ErrorAction Stop
@@ -6140,6 +6150,7 @@ function Show-AnaPencere {
     $ui.TFOrta = [System.Windows.Forms.TextFormatFlags]::HorizontalCenter -bor [System.Windows.Forms.TextFormatFlags]::VerticalCenter -bor [System.Windows.Forms.TextFormatFlags]::NoPrefix
     $ui.TFSag =[System.Windows.Forms.TextFormatFlags]::Right -bor [System.Windows.Forms.TextFormatFlags]::VerticalCenter -bor [System.Windows.Forms.TextFormatFlags]::NoPrefix
 
+    Set-WinDeckGorevCubuguKimligi
     $form = New-Object System.Windows.Forms.Form
     $form.Text = "$Script:UygulamaAdi  ·  $Script:UygulamaAltAdi  v$Script:Surum  ·  $Script:Yapimci"
     $simge = Get-WinDeckSimge

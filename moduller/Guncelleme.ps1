@@ -97,9 +97,9 @@ function Update-GuncellemeDenetimi {
     try { $bilgi = ConvertFrom-SurumYaniti (@($d.Sorgu.EndInvoke($d.Bekleyen))[0]) $script:Surum } catch { }
     Stop-GuncellemeDenetimi $P
     if (-not $bilgi) { return }
-    $P.GuncellemeSatiri.Panel.Controls[0].Text = "v$($bilgi.Surum) hazır"
-    $P.GuncellemeSatiri.Panel.Visible = $true
-    $mesaj = "Yeni sürüm hazır: v$($bilgi.Surum). Ana sayfadan güncelleyebilirsiniz."
+    $P.GuncellemeDugmesi.Text = "Güncelle: v$($bilgi.Surum)"
+    $P.GuncellemeDugmesi.Visible = $true
+    $mesaj = "Yeni sürüm hazır: v$($bilgi.Surum). Sağ üstteki düğmeyle güncelleyebilirsiniz."
     Write-Log $mesaj 'UYARI'
     Add-BakimGunluk $P 'UYARI' $mesaj
 }
