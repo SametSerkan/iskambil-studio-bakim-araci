@@ -11,20 +11,30 @@ function New-PencereIsi {
 }
 
 # Penceredeki işlemlerin tek listesi: hem pencere hem de alt süreç bunu kullanır
+# Hızlı ve Genel Bakım'ın ortak yürütücüsü
+function Invoke-BakimAdimlari {
+    param([string]$Ad, [string[]]$Adimlar)
+    Invoke-OnlemNoktasi "$Ad öncesi"
+    $gorevler = Get-HizliBakimGorevleri
+    foreach ($s in $Adimlar) {
+        Write-Adim $gorevler[$s].Ad
+        try { & $gorevler[$s].Is } catch { Write-Hata "Adım başarısız: $($_.Exception.Message)" }
+    }
+    Write-Basari "$Ad tamamlandı."
+}
+
 function Get-PencereIsleri {
     $l = [ordered]@{}
 
-    $l.HizliBakim = New-PencereIsi 'AnaSayfa' 'Hızlı Bakım' 'Geçici dosyalar, çöp kutusu, eski loglar, Disk Temizleme ve DNS' -Dugme 'Başlat' -Renk 'BtnYesil' `
-        -Uyari "Çalıştırılacak işlemler:`n - Geçici dosyalar ve çöp kutusu`n - Update önbelleği ve eski loglar`n - Otomatik Disk Temizleme`n - DNS önbelleğini temizle`n`nTemizlik adımlarında silinen dosyalar geri alınamaz." -Onay 'Başlatılsın mı?' -Is {
-        Invoke-OnlemNoktasi 'Hızlı Bakım öncesi'
-        $gorevler = Get-HizliBakimGorevleri
-        foreach ($s in '1', '2', '3', '4') {
-            Write-Adim $gorevler[$s].Ad
-            try { & $gorevler[$s].Is } catch { Write-Hata "Adım başarısız: $($_.Exception.Message)" }
-        }
-        Write-Basari 'Hızlı Bakım tamamlandı.'
+    $l.HizliBakim = New-PencereIsi 'AnaSayfa' 'Hızlı Bakım' '1 dakikadan kısa sürer' -Dugme 'Başlat' -Renk 'BtnYesil' `
+        -Uyari "Çalıştırılacak işlemler:`n - Geçici dosyalar ve çöp kutusu`n - Update önbelleği ve eski loglar`n - DNS önbelleğini temizle`n`nGenellikle 1 dakikadan kısa sürer. Silinen dosyalar geri alınamaz." -Onay 'Başlatılsın mı?' -Is {
+        Invoke-BakimAdimlari 'Hızlı Bakım' '1', '2', '4'
     }
 
+    $l.GenelBakim = New-PencereIsi 'AnaSayfa' 'Genel Bakım' '40 dakikayı bulabilir' -Dugme 'Başlat' -Renk 'BtnMavi' `
+        -Uyari "Çalıştırılacak işlemler:`n - Geçici dosyalar ve çöp kutusu`n - Update önbelleği ve eski loglar`n - Otomatik Disk Temizleme`n - DNS önbelleğini temizle`n`nDisk Temizleme yüzünden 5-40 dakika sürebilir ve bu sırada hareketsiz görünebilir; isterseniz Durdur ile kesebilirsiniz. Silinen dosyalar geri alınamaz." -Onay 'Başlatılsın mı?' -Is {
+        Invoke-BakimAdimlari 'Genel Bakım' '1', '2', '3', '4'
+    }
     $l.Guncelle = New-PencereIsi 'AnaSayfa' 'Yeni sürüm hazır' 'İndirilip doğrulanır ve kurulur; ayarlarınız ve yedekleriniz korunur' { Update-BakimAraci } -Dugme 'Güncelle' -Renk 'BtnYesil' `
         -Onay 'Yeni sürüm indirilip kurulacak ve araç yeniden açılacak. Açık bir Uygulama Yükleyici penceresi varsa önce kapatın. Devam edilsin mi?'
 
@@ -176,7 +186,7 @@ function Get-PencereIsleri {
 
     # Yalnızca okuyan ya da yarıda kesilmesi sisteme zarar vermeyen işler durdurulabilir.
     # Onarım, kurulum, güncelleme ve ağ ayarı işleri bilerek bu listede yok.
-    foreach ($ad in 'HizliBakim', 'Saglik', 'TemizlikTaramasi', 'BuyukDosya', 'Gecici', 'GeriDonusum', 'EskiLog', 'Tarayici', 'Hepsi',
+    foreach ($ad in 'HizliBakim', 'GenelBakim', 'Saglik', 'TemizlikTaramasi', 'BuyukDosya', 'Gecici', 'GeriDonusum', 'EskiLog', 'Tarayici', 'Hepsi',
         'DiskTemizleme', 'DismKontrol', 'DismTarama', 'AgBilgi', 'IpAyrinti', 'InternetTest', 'Ping', 'Baglantilar', 'WingetListe',
         'HizliTarama', 'TamTarama', 'GuvenlikDurum', 'AcikPortlar', 'DestekDurum', 'DiskSaglik', 'Cokme', 'MaviEkran', 'Lisans', 'Rapor', 'SistemBilgi', 'DiskAlani', 'YedekAl') {
         $l[$ad].Durdurulabilir = $true

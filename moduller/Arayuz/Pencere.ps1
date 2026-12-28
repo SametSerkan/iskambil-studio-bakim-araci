@@ -51,12 +51,12 @@ function Stop-BakimIsi {
     $surec = $P.Is.Surec.Surec
     if (-not $surec.HasExited) { & (Join-Path $script:Sys32 'taskkill.exe') /PID $surec.Id /T /F 2>&1 | Out-Null }
     # Virüs taraması Defender hizmetinde sürer, ayrıca iptal edilmesi gerekir
-    if ($P.Is.Kimlik -in 'HizliTarama', 'TamTarama', 'HizliBakim') {
+    if ($P.Is.Kimlik -in 'HizliTarama', 'TamTarama') {
         $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-        if ($P.Is.Kimlik -ne 'HizliBakim' -and (Test-Path -LiteralPath $mp)) { Start-Process -FilePath $mp -ArgumentList '-Scan -Cancel' -WindowStyle Hidden }
+        if ((Test-Path -LiteralPath $mp)) { Start-Process -FilePath $mp -ArgumentList '-Scan -Cancel' -WindowStyle Hidden }
     }
     # Update önbelleği temizliği yarıda kesildiyse durdurulan hizmetler geri başlatılır
-    if ($P.Is.Kimlik -in 'Hepsi', 'HizliBakim') {
+    if ($P.Is.Kimlik -in 'Hepsi', 'HizliBakim', 'GenelBakim') {
         foreach ($s in 'wuauserv', 'bits') { Start-Service -Name $s -ErrorAction SilentlyContinue }
     }
 }
@@ -314,7 +314,11 @@ function New-BakimPenceresi {
             $sayfa.Controls.Add($g)
         }
         $satir = New-PencereSatiri $is.Ad $is.Aciklama $is.Dugme $is.Renk $anahtar $isTiki
-        $sayfa.Controls.Add($satir.Panel); $P.Dugmeler.Add($satir.Dugme)
+        # İki bakım seçeneği yan yana durur; ana sayfa kaydırma gerektirmesin
+        if ($anahtar -eq 'HizliBakim') { $bakimSatiri = New-PencereIkiliSatir; $sayfa.Controls.Add($bakimSatiri) }
+        if ($anahtar -in 'HizliBakim', 'GenelBakim') { $bakimSatiri.Controls.Add($satir.Panel) }
+        else { $sayfa.Controls.Add($satir.Panel) }
+        $P.Dugmeler.Add($satir.Dugme)
     }
     # İşlem geçmişi
     $kutu = New-Object System.Windows.Forms.TextBox

@@ -1,4 +1,4 @@
-# İskambil Studio Bakım Aracı
+﻿# İskambil Studio Bakım Aracı
 
 Windows bakımı, onarımı ve tanılaması için tek pencereli, Türkçe bir araç. PowerShell ile yazılmıştır.
 
@@ -47,7 +47,7 @@ Kurulum dosyası imzasız olduğu için Windows **"Windows kişisel bilgisayarı
 
 | Bölüm | Neler yapar |
 |---|---|
-| Ana sayfa | İşlemci ve RAM kullanımı, en çok yük bindiren programlar, hızlı bakım, sağlık kontrolü |
+| Ana sayfa | İşlemci ve RAM kullanımı, en çok yük bindiren programlar, hızlı bakım, genel bakım, sağlık kontrolü |
 | Temizlik | Geçici dosyalar, Geri Dönüşüm Kutusu, güncelleme ve tarayıcı önbelleği, büyük dosya bulma |
 | Onarım | DISM ve SFC, disk denetimi, Store, yazıcı kuyruğu ve simge onarımı |
 | Uygulamalar | **WinDeck**: listeden program kurma, güncelleme, kaldırma ([kullanım](WinDeck/KULLANIM.md)) |

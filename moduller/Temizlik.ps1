@@ -232,7 +232,7 @@ function Show-BuyukDosyalar {
 }
 
 function Invoke-OtomatikDiskTemizleme {
-    Write-Adim 'Otomatik Disk Temizleme çalıştırılıyor (birkaç dakika sürebilir)'
+    Write-Adim 'Otomatik Disk Temizleme çalıştırılıyor (40 dakikayı bulabilir; Durdur ile kesebilirsiniz)'
     Write-Bilgi 'İndirilenler klasörü bu temizliğe dahil edilmez.'
     $anahtar = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches'
     $haric   = @('DownloadsFolder')

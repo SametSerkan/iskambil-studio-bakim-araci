@@ -91,6 +91,22 @@ function New-PencereSatiri {
     return @{ Panel = $satir; Dugme = $dugme }
 }
 
+# Yan yana iki satır; genişliği aralarında paylaşırlar
+function New-PencereIkiliSatir {
+    $kap = New-Object System.Windows.Forms.Panel
+    $kap.Size = New-Object System.Drawing.Size(640, 58)
+    $kap.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 8)
+    $yerlestir = {
+        param($gonderen)
+        $gen = [int](($gonderen.ClientSize.Width - 8) / 2)
+        $x = 0
+        foreach ($c in $gonderen.Controls) { $c.Margin = New-Object System.Windows.Forms.Padding(0); $c.Left = $x; $c.Width = $gen; $x += $gen + 8 }
+    }
+    $kap.Add_Resize($yerlestir)
+    $kap.Add_ControlAdded({ param($gonderen) $gen = [int](($gonderen.ClientSize.Width - 8) / 2); $x = 0; foreach ($c in $gonderen.Controls) { $c.Left = $x; $c.Width = $gen; $x += $gen + 8 } })
+    return $kap
+}
+
 function New-PencereSayfasi {
     $s = New-Object System.Windows.Forms.FlowLayoutPanel
     $s.Dock = 'Fill'
