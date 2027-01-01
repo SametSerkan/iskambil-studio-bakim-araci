@@ -2,7 +2,7 @@
 
 Windows bakımı, onarımı ve tanılaması için tek pencereli, Türkçe bir araç. PowerShell ile yazılmıştır.
 
-**Sürüm 1.0**
+**Sürüm 1.3**
 
 ![Ana sayfa](docs/anasayfa.png)
 
