@@ -2,7 +2,7 @@
 
 Windows bakımı, onarımı ve tanılaması için tek pencereli, Türkçe bir araç. PowerShell ile yazılmıştır.
 
-**Sürüm 1.3**
+**Sürüm 1.0**
 
 ![Ana sayfa](docs/anasayfa.png)
 
@@ -40,7 +40,7 @@ Kurulum dosyası imzasız olduğu için Windows **"Windows kişisel bilgisayarı
 
 **Kaynak koddan kurmak isterseniz:** **Code > Download ZIP** ile indirin, klasöre çıkarın ve `Kur.bat` dosyasını çalıştırın. Kurmadan denemek için `Baslat.bat`.
 
-- **Güncellemek için:** yeni sürüm çıkınca ana sayfada **Güncelle** düğmesi görünür (1.1 ve sonrası). Araç bunun için açılışta GitHub'daki son sürüme bakar, başka bilgi göndermez. 1.0 kullanıyorsanız 1.1'i bir kez Setup ile elle kurun.
+- **Güncellemek için:** yeni sürüm çıkınca ana sayfada **Güncelle** düğmesi görünür (1.1 ve sonrası). Araç bunun için açılışta GitHub'daki son sürüme bakar, başka bilgi göndermez. Güncelle düğmesi olmayan eski bir sürüm (1.0) kullanıyorsanız son Setup dosyasını bir kez elle kurun.
 - **Kaldırmak için:** Ayarlar > Uygulamalar > Yüklü uygulamalar. Yedeklerinize dokunulmaz.
 
 ## Özellikler
